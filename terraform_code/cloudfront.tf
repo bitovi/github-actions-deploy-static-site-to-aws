@@ -9,7 +9,7 @@ locals {
 }
 
 resource "aws_cloudfront_response_headers_policy" "custom" {
-  count = length(local.cdn_custom_headers) > 0 ? 1 : 0
+  count = var.aws_site_cdn_enabled && length(local.cdn_custom_headers) > 0 ? 1 : 0
   name  = "${var.aws_resource_identifier}-headers"
 
   custom_headers_config {

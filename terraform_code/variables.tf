@@ -67,6 +67,17 @@ variable "aws_site_cdn_response_headers_policy_id" {
   default     = ""
 }
 
+variable "aws_site_cdn_response_headers" {
+  description = "JSON object of custom response headers for CloudFront."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.aws_site_cdn_response_headers == "" || can(keys(jsondecode(var.aws_site_cdn_response_headers)))
+    error_message = "aws_site_cdn_response_headers must be a valid JSON object."
+  }
+}
+
 variable "aws_site_cdn_min_ttl" {
   description = "Minimum amount of time (in seconds) that objects stay in CloudFront cache before CloudFront forwards another request to the origin. Default is 0."
   type        = number

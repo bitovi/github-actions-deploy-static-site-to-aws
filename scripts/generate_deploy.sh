@@ -9,6 +9,11 @@ readonly MIN_BUCKET_NAME_FOR_TF_STATE_SUFFIX=55
 
 echo "In $0"
 
+if [[ -n "$AWS_SITE_CDN_RESPONSE_HEADERS" && -n "$AWS_SITE_CDN_RESPONSE_HEADERS_POLICY_ID" ]]; then
+  echo "::error::aws_site_cdn_response_headers and aws_site_cdn_response_headers_policy_id cannot both be set; one CloudFront cache behavior can use only one response headers policy."
+  exit 1
+fi
+
 function alpha_only() {
     echo "$1" | tr -cd '[:alpha:]' | tr '[:upper:]' '[:lower:]'
 }
@@ -20,6 +25,13 @@ function generate_var () {
     else
       echo "$1 = \"$2\""
     fi
+  fi
+}
+
+function generate_string_var () {
+  if [[ -n "$2" ]];then
+    printf '%s = ' "$1"
+    python3 -c 'import json,sys; print(json.dumps(sys.argv[1]).replace(chr(36)+"{", chr(36)*2+"{").replace(chr(37)+"{", chr(37)*2+"{"))' "$2"
   fi
 }
 
@@ -98,6 +110,7 @@ aws_site_cdn_enabled=$(generate_var aws_site_cdn_enabled $AWS_SITE_CDN_ENABLED)
 aws_site_cdn_aliases=$(generate_var aws_site_cdn_aliases $AWS_SITE_CDN_ALIASES)
 aws_site_cdn_custom_error_codes=$(generate_var aws_site_cdn_custom_error_codes $AWS_SITE_CDN_CUSTOM_ERROR_CODES)
 aws_site_cdn_response_headers_policy_id=$(generate_var aws_site_cdn_response_headers_policy_id $AWS_SITE_CDN_RESPONSE_HEADERS_POLICY_ID)
+aws_site_cdn_response_headers=$(generate_string_var aws_site_cdn_response_headers "$AWS_SITE_CDN_RESPONSE_HEADERS")
 aws_site_cdn_min_ttl=$(generate_var aws_site_cdn_min_ttl $AWS_SITE_CDN_MIN_TTL)
 aws_site_cdn_default_ttl=$(generate_var aws_site_cdn_default_ttl $AWS_SITE_CDN_DEFAULT_TTL)
 aws_site_cdn_max_ttl=$(generate_var aws_site_cdn_max_ttl $AWS_SITE_CDN_MAX_TTL)
@@ -124,6 +137,7 @@ $aws_site_cdn_enabled
 $aws_site_cdn_aliases
 $aws_site_cdn_custom_error_codes
 $aws_site_cdn_response_headers_policy_id
+$aws_site_cdn_response_headers
 $aws_site_cdn_min_ttl
 $aws_site_cdn_default_ttl
 $aws_site_cdn_max_ttl

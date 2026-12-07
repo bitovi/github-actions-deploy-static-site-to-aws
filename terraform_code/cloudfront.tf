@@ -5,7 +5,7 @@ locals {
     for n in split(",", var.aws_site_cdn_response_headers_policy_id) : (n)
   ] : []
   cdn_custom_headers = jsondecode(var.aws_site_cdn_response_headers != "" ? var.aws_site_cdn_response_headers : "{}")
-  parsed_aliases = [for n in split(",", var.aws_site_cdn_aliases) : (n)]
+  parsed_aliases     = [for n in split(",", var.aws_site_cdn_aliases) : (n)]
 }
 
 resource "aws_cloudfront_response_headers_policy" "custom" {

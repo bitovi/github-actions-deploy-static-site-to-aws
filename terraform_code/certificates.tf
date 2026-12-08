@@ -8,12 +8,12 @@ data "aws_acm_certificate" "issued" {
     var.aws_r53_cert_arn == "" &&
     var.aws_r53_domain_name != ""
   ) ? {
-    "domain"   = var.aws_r53_domain_name,
-    "wildcard" = "*.${var.aws_r53_domain_name}",
-    "sub"      = "${var.aws_r53_sub_domain_name}.${var.aws_r53_domain_name}"
+    "domain" = var.aws_r53_domain_name
   } : {}
 
-  domain = each.value
+  domain      = each.value
+  most_recent = true
+  statuses    = ["ISSUED"]
 }
 
 # This block will create and validate the root domain and www cert

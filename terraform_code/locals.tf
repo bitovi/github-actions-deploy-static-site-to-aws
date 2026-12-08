@@ -1,7 +1,7 @@
 ### Some locals for parsing details
 locals {
-  acm_arn = try(data.aws_acm_certificate.issued["domain"].arn, try(data.aws_acm_certificate.issued["wildcard"].arn, data.aws_acm_certificate.issued["sub"].arn, ""))
-
+  acm_arn = try(data.aws_acm_certificate.issued["domain"].arn, "")
+  
   fqdn_provided = (
     (var.aws_r53_domain_name != "") ?
     (var.aws_r53_sub_domain_name != "" ?

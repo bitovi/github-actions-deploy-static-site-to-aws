@@ -4,7 +4,24 @@ locals {
   aws_site_cdn_response_headers_policy_id = var.aws_site_cdn_response_headers_policy_id != "" ? [
     for n in split(",", var.aws_site_cdn_response_headers_policy_id) : (n)
   ] : []
-  parsed_aliases = [for n in split(",", var.aws_site_cdn_aliases) : (n)]
+  cdn_custom_headers = jsondecode(var.aws_site_cdn_response_headers != "" ? var.aws_site_cdn_response_headers : "{}")
+  parsed_aliases     = [for n in split(",", var.aws_site_cdn_aliases) : (n)]
+}
+
+resource "aws_cloudfront_response_headers_policy" "custom" {
+  count = var.aws_site_cdn_enabled && length(local.cdn_custom_headers) > 0 ? 1 : 0
+  name  = "${var.aws_resource_identifier}-headers"
+
+  custom_headers_config {
+    dynamic "items" {
+      for_each = local.cdn_custom_headers
+      content {
+        header   = items.key
+        value    = items.value
+        override = true
+      }
+    }
+  }
 }
 
 ### CDN Without DNS
@@ -37,7 +54,7 @@ resource "aws_cloudfront_distribution" "cdn_static_site_default_cert" {
         forward = "none"
       }
     }
-    response_headers_policy_id = length(local.aws_site_cdn_response_headers_policy_id) > 0 ? local.aws_site_cdn_response_headers_policy_id[0] : null
+    response_headers_policy_id = length(aws_cloudfront_response_headers_policy.custom) > 0 ? aws_cloudfront_response_headers_policy.custom[0].id : length(local.aws_site_cdn_response_headers_policy_id) > 0 ? local.aws_site_cdn_response_headers_policy_id[0] : null
   }
 
   restrictions {
@@ -93,7 +110,7 @@ resource "aws_cloudfront_distribution" "cdn_static_site" {
         forward = "none"
       }
     }
-    response_headers_policy_id = length(local.aws_site_cdn_response_headers_policy_id) > 0 ? local.aws_site_cdn_response_headers_policy_id[0] : null
+    response_headers_policy_id = length(aws_cloudfront_response_headers_policy.custom) > 0 ? aws_cloudfront_response_headers_policy.custom[0].id : length(local.aws_site_cdn_response_headers_policy_id) > 0 ? local.aws_site_cdn_response_headers_policy_id[0] : null
   }
 
   restrictions {

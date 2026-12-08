@@ -1,12 +1,19 @@
 # CERTIFICATE STUFF
 
 data "aws_acm_certificate" "issued" {
-  for_each = (var.aws_r53_enable_cert && !var.aws_r53_create_root_cert && !var.aws_r53_create_sub_cert && var.aws_r53_domain_name != "") ? {
-    "domain"   = var.aws_r53_domain_name,
-    "wildcard" = "*.${var.aws_r53_domain_name}",
-    "sub"      = "${var.aws_r53_sub_domain_name}.${var.aws_r53_domain_name}"
+  for_each = (
+    var.aws_r53_enable_cert &&
+    !var.aws_r53_create_root_cert &&
+    !var.aws_r53_create_sub_cert &&
+    var.aws_r53_cert_arn == "" &&
+    var.aws_r53_domain_name != ""
+    ) ? {
+    "domain" = var.aws_r53_domain_name
   } : {}
-  domain = var.aws_r53_domain_name
+
+  domain      = each.value
+  most_recent = true
+  statuses    = ["ISSUED"]
 }
 
 # This block will create and validate the root domain and www cert

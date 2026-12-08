@@ -1,6 +1,6 @@
 ### Some locals for parsing details
 locals {
-  acm_arn = try(data.aws_acm_certificate.issued["domain"].arn, try(data.aws_acm_certificate.issued["wildcard"].arn, data.aws_acm_certificate.issued["sub"].arn, ""))
+  acm_arn = try(data.aws_acm_certificate.issued["domain"].arn, "")
 
   fqdn_provided = (
     (var.aws_r53_domain_name != "") ?
@@ -13,14 +13,27 @@ locals {
 
   selected_arn = (
     var.aws_r53_cert_arn != "" ? var.aws_r53_cert_arn :
-    var.aws_r53_create_root_cert ? aws_acm_certificate.root_domain[0].arn :
-    var.aws_r53_create_sub_cert ? aws_acm_certificate.sub_domain[0].arn :
+    (
+      var.aws_r53_enable_cert &&
+      var.aws_r53_create_root_cert &&
+      var.aws_r53_domain_name != ""
+    ) ? aws_acm_certificate.root_domain[0].arn :
+    (
+      var.aws_r53_enable_cert &&
+      var.aws_r53_create_sub_cert &&
+      !var.aws_r53_create_root_cert &&
+      var.aws_r53_domain_name != "" &&
+      var.aws_r53_sub_domain_name != ""
+    ) ? aws_acm_certificate.sub_domain[0].arn :
     local.fqdn_provided ? local.acm_arn :
     ""
   )
 
   custom_cert = (
-    var.aws_r53_create_sub_cert || var.aws_r53_create_root_cert || var.aws_r53_cert_arn != "" ? true : false
+    var.aws_r53_create_sub_cert ||
+    var.aws_r53_create_root_cert ||
+    var.aws_r53_cert_arn != "" ||
+    local.acm_arn != "" ? true : false
   )
 
   ### Converting JSON to map of strings as GH Actions don't accept map of strings
@@ -50,7 +63,13 @@ locals {
   aws_r53_fqdn_ss        = substr(local.aws_r53_fqdn_short, 0, local.aws_r53_fqdn_ss_remove)
 
   # Final URL Generator
-  cdn_site_url = var.aws_site_cdn_enabled ? (local.selected_arn != "" ? coalesce(aws_cloudfront_distribution.cdn_static_site[0].aliases...) : aws_cloudfront_distribution.cdn_static_site_default_cert[0].domain_name) : ""
+  #cdn_site_url = var.aws_site_cdn_enabled ? (local.selected_arn != "" ? coalesce(aws_cloudfront_distribution.cdn_static_site[0].aliases...) : aws_cloudfront_distribution.cdn_static_site_default_cert[0].domain_name) : ""
+  cdn_site_url = var.aws_site_cdn_enabled ? (
+    local.custom_cert
+    ? coalesce(aws_cloudfront_distribution.cdn_static_site[0].aliases...)
+    : aws_cloudfront_distribution.cdn_static_site_default_cert[0].domain_name
+  ) : ""
+
   # Set to shorten url variable
   s3_endpoint = aws_s3_bucket_website_configuration.aws_site_website_bucket.website_endpoint
 

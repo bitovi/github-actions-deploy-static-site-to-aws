@@ -13,8 +13,18 @@ locals {
 
   selected_arn = (
     var.aws_r53_cert_arn != "" ? var.aws_r53_cert_arn :
-    var.aws_r53_create_root_cert ? aws_acm_certificate.root_domain[0].arn :
-    var.aws_r53_create_sub_cert ? aws_acm_certificate.sub_domain[0].arn :
+    (
+      var.aws_r53_enable_cert &&
+      var.aws_r53_create_root_cert &&
+      var.aws_r53_domain_name != ""
+    ) ? aws_acm_certificate.root_domain[0].arn :
+    (
+      var.aws_r53_enable_cert &&
+      var.aws_r53_create_sub_cert &&
+      !var.aws_r53_create_root_cert &&
+      var.aws_r53_domain_name != "" &&
+      var.aws_r53_sub_domain_name != ""
+    ) ? aws_acm_certificate.sub_domain[0].arn :
     local.fqdn_provided ? local.acm_arn :
     ""
   )

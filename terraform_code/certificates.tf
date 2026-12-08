@@ -1,19 +1,26 @@
 # CERTIFICATE STUFF
 
 data "aws_acm_certificate" "issued" {
-  for_each = (var.aws_r53_enable_cert && !var.aws_r53_create_root_cert && !var.aws_r53_create_sub_cert && var.aws_r53_domain_name != "") ? {
+  for_each = (
+    var.aws_r53_enable_cert &&
+    !var.aws_r53_create_root_cert &&
+    !var.aws_r53_create_sub_cert &&
+    var.aws_r53_cert_arn == "" &&
+    var.aws_r53_domain_name != ""
+  ) ? {
     "domain"   = var.aws_r53_domain_name,
     "wildcard" = "*.${var.aws_r53_domain_name}",
     "sub"      = "${var.aws_r53_sub_domain_name}.${var.aws_r53_domain_name}"
   } : {}
-  domain = var.aws_r53_domain_name
+
+  domain = each.value
 }
 
 # This block will create and validate the root domain and www cert
 resource "aws_acm_certificate" "root_domain" {
   count                     = var.aws_r53_enable_cert ? (var.aws_r53_domain_name != "" && var.aws_r53_create_root_cert ? 1 : 0) : 0
   domain_name               = var.aws_r53_domain_name
-  subject_alternative_names = ["*.${var.aws_r53_domain_name}", "${var.aws_r53_domain_name}"]
+  subject_alternative_names = ["*.${var.aws_r53_domain_name}"]
   validation_method         = "DNS"
   lifecycle {
     create_before_destroy = true

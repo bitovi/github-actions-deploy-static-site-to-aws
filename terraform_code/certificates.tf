@@ -7,8 +7,8 @@ data "aws_acm_certificate" "issued" {
     !var.aws_r53_create_sub_cert &&
     var.aws_r53_cert_arn == "" &&
     var.aws_r53_domain_name != ""
-  ) ? {
-    "domain" = var.aws_r53_domain_name
+    ) ? {
+    "domain" = var.aws_r53_root_domain_deploy || var.aws_r53_sub_domain_name == "" ? var.aws_r53_domain_name : "${var.aws_r53_sub_domain_name}.${var.aws_r53_domain_name}"
   } : {}
 
   domain      = each.value
@@ -20,7 +20,7 @@ data "aws_acm_certificate" "issued" {
 resource "aws_acm_certificate" "root_domain" {
   count                     = var.aws_r53_enable_cert ? (var.aws_r53_domain_name != "" && var.aws_r53_create_root_cert ? 1 : 0) : 0
   domain_name               = var.aws_r53_domain_name
-  subject_alternative_names = ["*.${var.aws_r53_domain_name}"]
+  subject_alternative_names = ["*.${var.aws_r53_domain_name}", "${var.aws_r53_domain_name}"]
   validation_method         = "DNS"
   lifecycle {
     create_before_destroy = true

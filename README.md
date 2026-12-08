@@ -38,7 +38,7 @@ You'll need [Access Keys](https://docs.aws.amazon.com/powershell/latest/userguid
 
 ### 3. CERTIFICATES - Only for AWS Managed domains with Route53
 
-If `aws_r53_domain_name` is defined, we will look up for a certificate with the name of that domain (eg. `example.com`). We expect that certificate to contain both `example.com` and `*.example.com`.
+If `aws_r53_domain_name` is defined, Terraform looks up an issued certificate for the deployed hostname: the root domain when `aws_r53_root_domain_deploy` is `true`, otherwise the configured subdomain when provided. The certificate must cover that hostname; a root-domain certificate can contain both `example.com` and `*.example.com`.
 
 Setting `aws_r53_create_root_cert` to `true` will create this certificate with both `example.com` and `*.example.com` for you, and validate them. (DNS validation).
 

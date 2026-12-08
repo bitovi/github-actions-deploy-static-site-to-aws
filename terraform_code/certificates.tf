@@ -8,7 +8,7 @@ data "aws_acm_certificate" "issued" {
     var.aws_r53_cert_arn == "" &&
     var.aws_r53_domain_name != ""
     ) ? {
-    "domain" = var.aws_r53_root_domain_deploy || var.aws_r53_sub_domain_name == "" ? var.aws_r53_domain_name : "${var.aws_r53_sub_domain_name}.${var.aws_r53_domain_name}"
+    "domain" = var.aws_r53_domain_name
   } : {}
 
   domain      = each.value
